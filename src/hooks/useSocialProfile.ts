@@ -47,7 +47,8 @@ export function useSocialBadgeCatalogMe(enabled = true) {
     queryKey: queryKeys.socialBadgeCatalogMe,
     queryFn: () => fetchSocialBadgeCatalogMe(),
     enabled: enabled && authReady,
-    staleTime: 60_000,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
     retry: 1,
   })
 }

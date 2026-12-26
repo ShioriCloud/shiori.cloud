@@ -25,7 +25,10 @@ const ProfileBadges = () => {
   useTabScrollRestoration(profileScrollKey('badges'))
   const { data, isLoading, isError } = useSocialBadgeCatalogMe(true)
   const showcaseMutation = useUpdateSocialBadgeShowcase()
-  const [selected, setSelected] = useState<SocialBadgeCatalogItem | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const selected = selectedId
+    ? data?.categories.flatMap((category) => category.badges).find((b) => b.id === selectedId) ?? null
+    : null
   const [showcaseEdit, setShowcaseEdit] = useState(false)
   const [draftShowcase, setDraftShowcase] = useState<string[]>([])
 
@@ -177,7 +180,7 @@ const ProfileBadges = () => {
                   <button
                     key={badge.id}
                     type="button"
-                    onClick={() => setSelected(badge)}
+                    onClick={() => setSelectedId(badge.id)}
                     className={cn(
                       'flex flex-col rounded-2xl border border-border/55 bg-card/90 p-2.5 text-center',
                       'active:scale-[0.98] transition-transform min-h-[8.5rem]'
@@ -236,7 +239,7 @@ const ProfileBadges = () => {
       <BadgeDetailDialog
         badge={selected}
         open={selected != null}
-        onOpenChange={(open) => !open && setSelected(null)}
+        onOpenChange={(open) => !open && setSelectedId(null)}
       />
     </ProfilePersonalSubpageLayout>
   )

@@ -3,6 +3,8 @@ import WebApp from '@twa-dev/sdk'
 import { isTelegramMiniApp } from '../lib/platform'
 import { pingTelegramVisit } from '../lib/pingTelegramVisit'
 import { useTelegramApp } from './useTelegramApp'
+import { queryClient } from '../lib/queryClient'
+import { queryKeys } from './queries/keys'
 
 const VISIT_HEARTBEAT_MS = 3 * 60 * 1000
 
@@ -25,7 +27,10 @@ export const useTelegramUserSync = (enabled: boolean) => {
     }
     const onPageShow = () => ping()
     const onFocus = () => ping()
-    const onActivated = () => ping()
+    const onActivated = () => {
+      ping()
+      void queryClient.invalidateQueries({ queryKey: queryKeys.socialProfileMe })
+    }
 
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('pageshow', onPageShow)

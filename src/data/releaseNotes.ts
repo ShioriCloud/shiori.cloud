@@ -26,6 +26,10 @@ export type ReleaseNote = {
  */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.2.123',
+    items: ['پیشرفت نشان‌های دریافت قسمت بعد از بازگشت از ربات به‌روز می‌شود'],
+  },
+  {
     version: '0.2.122',
     items: ['بخش پلی‌لیست همیشه هست و اگر لیستی نباشد یا خصوصی باشد جدا گفته می‌شود'],
   },
