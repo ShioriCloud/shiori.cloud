@@ -3,6 +3,7 @@ import FavoriteAnimeEditor from '../components/FavoriteAnimeEditor'
 import { ExploreEmptyState, ExploreTabBar } from '@/components/explore/ExploreUi'
 import { formatUserListSaveError } from '../services/userListErrors'
 import { animeDetailPath } from '../lib/animePaths'
+import { normalizeEpisodeTotal } from '@/lib/myListUtils'
 import { DetailSkeleton } from '@/components/anime-detail/AnimeDetailSkeletons'
 import {
   NextAiringCard,
@@ -164,7 +165,7 @@ const AnimeDetail = () => {
         title={anime.title}
         titleRomaji={anime.title_romaji}
         image={anime.image}
-        episodesCount={anime.episodes_count || downloads.episodesForList.length}
+        episodesCount={normalizeEpisodeTotal(anime.episodes_count)}
         progress={getProgress(anime.id)}
         saving={isSavingProgress}
         onSave={handleSaveTracking}

@@ -10,6 +10,10 @@ import { animeDetailPath } from '@/lib/animePaths'
 import {
   deriveWatchStatus,
   displayScore,
+  episodeProgressPercent,
+  formatEpisodeTotalFa,
+  normalizeEpisodeTotal,
+  type EpisodeTotal,
   toPersianNumber,
   WATCH_STATUS_LABELS,
   type WatchStatus,
@@ -31,7 +35,8 @@ export type WatchlistItem = {
   title: string
   titleRomaji?: string | null
   image: string
-  episodesCount: number
+  /** Known total episodes, or null when not recorded. */
+  episodesCount: EpisodeTotal
   genres: GenreItem[]
   airingStatus?: string | null
   malScore?: number | null
@@ -57,22 +62,23 @@ const WatchlistCard = ({
 }) => {
   const watchStatus = deriveWatchStatus(progress, anime.episodesCount)
   const score = displayScore(progress.userRating, anime.malScore, anime.shioriScore)
-  const maxEpisodes = Math.max(anime.episodesCount, 1)
-  const watchPercent = Math.min(
-    100,
-    Math.round((progress.episodesWatched / maxEpisodes) * 100)
-  )
+  const totalEpisodes = normalizeEpisodeTotal(anime.episodesCount)
+  const watchPercent = episodeProgressPercent(progress.episodesWatched, totalEpisodes)
 
   const episodeLabel =
-    progress.episodesWatched > 0
-      ? `${toPersianNumber(progress.episodesWatched)}/${toPersianNumber(maxEpisodes)}`
-      : `${toPersianNumber(maxEpisodes)} ق`
+    totalEpisodes == null
+      ? progress.episodesWatched > 0
+        ? `${toPersianNumber(progress.episodesWatched)} / ${formatEpisodeTotalFa(totalEpisodes)}`
+        : formatEpisodeTotalFa(totalEpisodes)
+      : progress.episodesWatched > 0
+        ? `${toPersianNumber(progress.episodesWatched)}/${toPersianNumber(totalEpisodes)}`
+        : `${toPersianNumber(totalEpisodes)} ق`
 
   return (
     <MyListAnimeRow
       image={anime.image}
       onClick={onEdit}
-      progress={watchPercent > 0 ? watchPercent : undefined}
+      progress={totalEpisodes != null && watchPercent > 0 ? watchPercent : undefined}
       link={<MyListPoster src={anime.image} />}
       title={
         <BidiText
@@ -126,7 +132,7 @@ export const WatchlistTab = () => {
         episodesCount:
           typeof card.episodes_count === 'number' && card.episodes_count > 0
             ? card.episodes_count
-            : 1,
+            : null,
         genres: card.genres ?? [],
         airingStatus: card.airing_status ?? card.status ?? null,
         malScore: card.malScore ?? null,

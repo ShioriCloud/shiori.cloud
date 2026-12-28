@@ -5,6 +5,7 @@ import { useAppAuth } from '@/hooks/useAppAuth'
 import { useInfiniteScrollSentinel } from '@/hooks/useInfiniteScrollSentinel'
 import { useUserAnimeList } from '@/hooks/useUserAnimeList'
 import { animeDetailPath } from '@/lib/animePaths'
+import { normalizeEpisodeTotal, type EpisodeTotal } from '@/lib/myListUtils'
 import { formatUserListSaveError } from '@/services/userListErrors'
 import type { FavoriteProgress } from '@/store/animeStore'
 import type { UiAnimeCard } from '@/utils/api'
@@ -18,13 +19,9 @@ const nextPageSkeletonCount = (itemCount: number) => {
   return fillLastRow + GRID_COLS * 2
 }
 
-const resolveEpisodesCount = (anime: UiAnimeCard) => {
-  if (typeof anime.episodesCount === 'number' && anime.episodesCount > 0) return anime.episodesCount
-  if (typeof anime.latestEpisodeNumber === 'number' && anime.latestEpisodeNumber > 0) {
-    return anime.latestEpisodeNumber
-  }
-  return 1
-}
+/** Known total episodes, or null when not recorded (shown as «نامشخص» in the editor). */
+const resolveEpisodesCount = (anime: UiAnimeCard): EpisodeTotal =>
+  normalizeEpisodeTotal(anime.episodesCount)
 
 type ExploreInfiniteAnimeListProps = {
   items: UiAnimeCard[]

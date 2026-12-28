@@ -3,6 +3,7 @@ import { BidiText } from '@/components/BidiText'
 import { HomeRailScroller, HomeRailSlide } from '@/components/home/HomeRailScroller'
 import { useProfileWatchingItems } from '@/hooks/useProfileWatchingItems'
 import { animeDetailPath, animePublicSegment } from '@/lib/animePaths'
+import { formatEpisodeTotalFa, normalizeEpisodeTotal } from '@/lib/myListUtils'
 import { toPersianDigits } from '@/lib/persianDigits'
 
 export const ProfileWatchingRail = () => {
@@ -26,7 +27,10 @@ export const ProfileWatchingRail = () => {
         <HomeRailScroller restoreKey="profile-watching" className="px-4">
           {watching.map((item) => {
             const routeRef = { id: item.id, slug: item.slug, title: item.title }
-            const progressLabel = `${toPersianDigits(item.episodesWatched)}/${toPersianDigits(item.episodesCount)}`
+            const totalUnknown = normalizeEpisodeTotal(item.episodesCount) == null
+            const progressLabel = totalUnknown
+              ? `${toPersianDigits(item.episodesWatched)}/${formatEpisodeTotalFa(item.episodesCount)}`
+              : `${toPersianDigits(item.episodesWatched)}/${formatEpisodeTotalFa(item.episodesCount)}`
             return (
               <HomeRailSlide key={String(item.id)} className="w-[100px]">
                 <AnimePrefetchLink
@@ -47,7 +51,9 @@ export const ProfileWatchingRail = () => {
                       ) : null}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
                       <span
-                        className="absolute left-1.5 top-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-[9px] font-medium text-white tabular-nums"
+                        className={`absolute left-1.5 top-1.5 whitespace-nowrap rounded-md bg-black/55 px-1.5 py-0.5 font-medium text-white tabular-nums ${
+                          totalUnknown ? 'text-[8px]' : 'text-[9px]'
+                        }`}
                       >
                         {progressLabel}
                       </span>

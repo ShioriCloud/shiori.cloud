@@ -14,6 +14,7 @@ import {
   translateSeason,
   translateStatus,
 } from './animeDetailLabels'
+import { normalizeEpisodeTotal, UNKNOWN_EPISODES_LABEL } from '@/lib/myListUtils'
 import { InfoRow } from './AnimeDetailChrome'
 import type { Anime } from './types'
 
@@ -39,7 +40,9 @@ export const AnimeDetailInfoTab = ({
       icon={<LeftToRightListNumberIcon className="w-4 h-4 text-primary-400 shrink-0" />}
       label="تعداد قسمت‌ها"
     >
-      {toPersianNumber(anime.episodes_count)} قسمت
+      {normalizeEpisodeTotal(anime.episodes_count) == null
+        ? UNKNOWN_EPISODES_LABEL
+        : `${toPersianNumber(anime.episodes_count)} قسمت`}
     </InfoRow>
     <InfoRow
       icon={<Clock01Icon className="w-4 h-4 text-primary-400 shrink-0" />}

@@ -10,7 +10,9 @@ import { animeDetailPath, animePublicSegment } from '@/lib/animePaths'
 import { formatStatusDateFa } from '@/lib/formatStatusDate'
 import {
   deriveWatchStatus,
+  formatEpisodeTotalFa,
   formatUserRatingFa,
+  normalizeEpisodeTotal,
   PROFILE_WATCH_STATUSES,
   WATCH_STATUS_LABELS,
   type WatchStatus,
@@ -42,7 +44,7 @@ export const PersonalWatchArchive = ({ embedded = false }: { embedded?: boolean 
         const episodesCount =
           typeof card.episodes_count === 'number' && card.episodes_count > 0
             ? card.episodes_count
-            : 1
+            : null
         const status = deriveWatchStatus(progress, episodesCount)
         return {
           id,
@@ -150,8 +152,17 @@ export const PersonalWatchArchive = ({ embedded = false }: { embedded?: boolean 
                   meta={
                     <>
                       <span>
-                        {toPersianDigits(row.progress.episodesWatched)}/
-                        {toPersianDigits(row.episodesCount)} قسمت
+                        {normalizeEpisodeTotal(row.episodesCount) == null ? (
+                          <>
+                            {toPersianDigits(row.progress.episodesWatched)} /{' '}
+                            {formatEpisodeTotalFa(row.episodesCount)} قسمت
+                          </>
+                        ) : (
+                          <>
+                            {toPersianDigits(row.progress.episodesWatched)}/
+                            {formatEpisodeTotalFa(row.episodesCount)} قسمت
+                          </>
+                        )}
                       </span>
                       {row.statusDate ? (
                         <>

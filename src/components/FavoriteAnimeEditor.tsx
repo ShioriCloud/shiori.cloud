@@ -15,6 +15,9 @@ import { ShamsiDateField } from '@/components/ShamsiDateField'
 import {
   clampUserRating,
   deriveWatchStatus,
+  episodeProgressPercent,
+  formatEpisodeTotalFa,
+  normalizeEpisodeTotal,
   formatUserRatingFa,
   PROFILE_WATCH_STATUSES,
   progressForWatchStatus,
@@ -59,7 +62,8 @@ type Props = {
   titleRomaji?: string | null
   image: string
   detailHref?: string
-  episodesCount: number
+  /** Known total episodes, or null/0 when not recorded (shown as «نامشخص»). */
+  episodesCount: number | null
   progress: FavoriteProgress
   saving?: boolean
   onSave: (progress: FavoriteProgress) => void
@@ -79,7 +83,8 @@ const FavoriteAnimeEditor = ({
   onSave,
   onRemove,
 }: Props) => {
-  const maxEpisodes = Math.max(episodesCount, 1)
+  /** Known total, or null when unknown — never fall back to 1. */
+  const maxEpisodes = normalizeEpisodeTotal(episodesCount)
   const [episodesWatched, setEpisodesWatched] = useState(progress.episodesWatched)
   const [userRating, setUserRating] = useState<number | null>(progress.userRating)
   const [listStatus, setListStatus] = useState<WatchStatus>(() =>
@@ -117,7 +122,7 @@ const FavoriteAnimeEditor = ({
     isDraggingRef.current = false
   }, [open])
 
-  const progressPercent = Math.min(100, Math.round((episodesWatched / maxEpisodes) * 100))
+  const progressPercent = episodeProgressPercent(episodesWatched, maxEpisodes)
 
   const fillCompletedDates = () => {
     const today = todayDate()
@@ -126,9 +131,10 @@ const FavoriteAnimeEditor = ({
   }
 
   const bumpEpisodes = (delta: number) => {
-    const next = Math.min(maxEpisodes, Math.max(0, episodesWatched + delta))
+    const bumped = Math.max(0, episodesWatched + delta)
+    const next = maxEpisodes != null ? Math.min(maxEpisodes, bumped) : bumped
     setEpisodesWatched(next)
-    if (next >= maxEpisodes) {
+    if (maxEpisodes != null && next >= maxEpisodes) {
       setListStatus('completed')
       fillCompletedDates()
     } else if (next > 0 && (listStatus === 'planning' || listStatus === 'completed')) {
@@ -352,7 +358,7 @@ const FavoriteAnimeEditor = ({
                 <p className="text-xl font-bold tabular-nums tracking-tight">
                   {toPersianDigits(episodesWatched)}
                   <span className="mx-1.5 text-base font-normal text-muted-foreground">/</span>
-                  {toPersianDigits(maxEpisodes)}
+                  {formatEpisodeTotalFa(maxEpisodes)}
                 </p>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">قسمت</p>
               </div>
@@ -361,7 +367,7 @@ const FavoriteAnimeEditor = ({
                 size="icon"
                 variant="secondary"
                 className="h-11 w-11 shrink-0 rounded-xl"
-                disabled={episodesWatched >= maxEpisodes || saving}
+                disabled={(maxEpisodes != null && episodesWatched >= maxEpisodes) || saving}
                 onClick={() => bumpEpisodes(1)}
               >
                 <PlusSignIcon className="h-5 w-5" />
@@ -373,7 +379,7 @@ const FavoriteAnimeEditor = ({
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
-            {episodesWatched < maxEpisodes ? (
+            {maxEpisodes != null && episodesWatched < maxEpisodes ? (
               <Button
                 type="button"
                 variant="outline"

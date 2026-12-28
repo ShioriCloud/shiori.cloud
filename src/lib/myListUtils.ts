@@ -39,13 +39,41 @@ export const formatUserRatingFa = (value: number): string => {
   return toPersianDigits(text)
 }
 
+/**
+ * Known total episode count, or `null` when it is missing / not recorded
+ * (`null`, `undefined`, `0`, negative or non-finite). Never substitute `1`.
+ */
+export type EpisodeTotal = number | null
+
+export const UNKNOWN_EPISODES_LABEL = 'نامشخص'
+
+export const normalizeEpisodeTotal = (value: number | null | undefined): EpisodeTotal =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
+
+/** Persian digits for a known total, or «نامشخص» when the total is unknown. */
+export const formatEpisodeTotalFa = (value: number | null | undefined): string => {
+  const total = normalizeEpisodeTotal(value)
+  return total == null ? UNKNOWN_EPISODES_LABEL : toPersianDigits(total)
+}
+
+/** Watched/total progress percent; `0` when the total is unknown (never NaN or fake 100%). */
+export const episodeProgressPercent = (
+  watched: number,
+  episodesCount: number | null | undefined
+): number => {
+  const total = normalizeEpisodeTotal(episodesCount)
+  if (total == null || !Number.isFinite(watched) || watched <= 0) return 0
+  return Math.min(100, Math.round((watched / total) * 100))
+}
+
 export const deriveWatchStatus = (
   progress: FavoriteProgress,
-  episodesCount: number
+  episodesCount: number | null | undefined
 ): WatchStatus => {
   if (progress.listStatus) return progress.listStatus
-  const max = Math.max(episodesCount, 1)
-  if (progress.episodesWatched >= max) return 'completed'
+  const max = normalizeEpisodeTotal(episodesCount)
+  // With an unknown total we can't infer completion from the watched count.
+  if (max != null && progress.episodesWatched >= max) return 'completed'
   if (progress.episodesWatched > 0) return 'watching'
   return 'planning'
 }
@@ -54,26 +82,32 @@ export const deriveWatchStatus = (
 export const progressForWatchStatus = (
   status: WatchStatus,
   current: FavoriteProgress,
-  episodesCount: number
+  episodesCount: number | null | undefined
 ): FavoriteProgress => {
-  const max = Math.max(episodesCount, 1)
+  const max = normalizeEpisodeTotal(episodesCount)
+  const watched = Math.max(0, current.episodesWatched)
   if (status === 'completed') {
-    return { ...current, listStatus: status, episodesWatched: max }
+    // Unknown total: keep what the user actually watched instead of forcing 1.
+    return { ...current, listStatus: status, episodesWatched: max ?? watched }
   }
   if (status === 'planning') {
     return { ...current, listStatus: status, episodesWatched: 0 }
   }
   if (status === 'watching' || status === 'rewatching') {
-    const ep =
-      current.episodesWatched > 0 && current.episodesWatched < max
-        ? current.episodesWatched
-        : Math.min(1, max)
+    if (max == null) {
+      return {
+        ...current,
+        listStatus: status,
+        episodesWatched: watched > 0 ? watched : 1,
+      }
+    }
+    const ep = watched > 0 && watched < max ? watched : Math.min(1, max)
     return { ...current, listStatus: status, episodesWatched: ep }
   }
   return {
     ...current,
     listStatus: status,
-    episodesWatched: Math.min(current.episodesWatched, max),
+    episodesWatched: max != null ? Math.min(watched, max) : watched,
   }
 }
 

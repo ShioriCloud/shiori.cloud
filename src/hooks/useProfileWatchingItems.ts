@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useFavoriteAnimeCardsQuery } from '@/hooks/queries/useAnimeQueries'
 import { useUserAnimeList } from '@/hooks/useUserAnimeList'
-import { deriveWatchStatus } from '@/lib/myListUtils'
+import { deriveWatchStatus, type EpisodeTotal } from '@/lib/myListUtils'
 
 const MAX_ITEMS = 5
 
@@ -10,7 +10,8 @@ export type ProfileWatchingItem = {
   title: string
   image: string
   slug: string | null
-  episodesCount: number
+  /** Known total episodes, or null when not recorded. */
+  episodesCount: EpisodeTotal
   episodesWatched: number
 }
 
@@ -30,7 +31,7 @@ export const useProfileWatchingItems = () => {
       const episodesCount =
         typeof card.episodes_count === 'number' && card.episodes_count > 0
           ? card.episodes_count
-          : 1
+          : null
       const progress = getProgress(id)
       if (deriveWatchStatus(progress, episodesCount) !== 'watching') continue
       picked.push({
